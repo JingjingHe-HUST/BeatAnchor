@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+outputs/
+logs/
+*.pt
+*.pth
+*.npy
+*.npz
+*.tar.gz
+*.zip
+

@@ -1,0 +1,115 @@
+seed: 0
+precision: bfloat16
+effective_batch: 2048
+global_model:
+  sampling_frequency: 500
+  channels:
+  - I
+  - II
+  - III
+  - AVR
+  - AVL
+  - AVF
+  - V1
+  - V2
+  - V3
+  - V4
+  - V5
+  - V6
+  channel_size: 5000
+  patch_size: 25
+  min_block_size: 10
+  min_keep_ratio: 0.15
+  max_keep_ratio: 0.25
+  datasets:
+    mimic-iv-ecg: 1.0
+  dim: 192
+  depth: 8
+  num_heads: 4
+  pred_dim: 96
+  pred_depth: 8
+  pred_num_heads: 4
+  mlp_ratio: 4.0
+  qkv_bias: false
+  dropout: 0.0
+  attn_dropout: 0.0
+  num_registers: 1
+  bias: false
+  norm_eps: 1.0e-06
+  layer_scale_eps: 0.0
+  steps: 100000
+  batch_size: 2048
+  encoder_momentum: 0.998
+  final_encoder_momentum: 0.9995
+  learning_rate: 0.001
+  final_learning_rate: 1.0e-06
+  learning_rate_warmup_steps: 10000
+  weight_decay: 0.01
+  final_weight_decay: 0.1
+  opt_betas:
+  - 0.9
+  - 0.99
+  opt_eps: 1.0e-06
+  gradient_clip: 0
+  gradient_accumulation_steps: 1
+  checkpoint_interval: 10000
+beat:
+  dim: 192
+  depth: 8
+  heads: 4
+  pred_dim: 96
+  pred_depth: 8
+  pred_heads: 4
+  mlp_ratio: 4.0
+  norm_eps: 1.0e-06
+  stride: 5
+  roi_tokens: 40
+  train_max_beats: 20
+  learning_rate: 0.001
+  final_learning_rate: 1.0e-06
+  warmup_steps: 10000
+  weight_decay: 0.01
+  final_weight_decay: 0.1
+  betas:
+  - 0.9
+  - 0.99
+  eps: 1.0e-06
+  encoder_momentum: 0.998
+  final_encoder_momentum: 0.9995
+  gradient_clip: 1.0
+  readout_max_beats: 16
+  train_exclude_other: true
+  readout_exclude_other: false
+stage1:
+  steps: 100000
+  checkpoint_interval: 10000
+  resume_interval: 1000
+  log_interval: 20
+stage2:
+  steps: 5000
+  warmup_steps: 500
+  learning_rate: 0.0001
+  head_learning_rate: 0.001
+  auxiliary_weight: 0.1
+  guard_samples: 20
+  phases:
+  - - -125
+    - -40
+  - - -40
+    - 50
+  - - 50
+    - 225
+  log_interval: 20
+  resume_interval: 250
+  predictor_fit:
+    steps: 5000
+    effective_batch: 128
+    micro: 32
+    learning_rate: 0.0001
+    weight_decay: 0.05
+    checkpoint_interval: 500
+runtime:
+  world_size: 1
+  global_micro: 2048
+  beat_micro: 32
+  workers: 4

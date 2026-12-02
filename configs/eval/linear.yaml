@@ -1,0 +1,28 @@
+fractions:
+- 0.01
+- 0.1
+- 1.0
+seeds:
+- 42
+- 43
+- 44
+- 45
+- 46
+- 47
+- 48
+- 49
+- 50
+- 51
+batch: 16
+scale:
+- true
+- false
+C:
+- 0.01
+- 0.1
+- 1.0
+- 10.0
+class_weight:
+- null
+- balanced
+max_iter: 10000

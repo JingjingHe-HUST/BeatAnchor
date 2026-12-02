@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying paper and this repository."
+title: BeatAnchor
+abstract: "Physiologically aligned Global-Heartbeat ECG representation learning."
+authors:
+  - family-names: He
+    given-names: Jingjing
+    affiliation: "Huazhong University of Science and Technology"
+    email: m202574199@hust.edu.cn
+repository-code: "https://github.com/JingjingHe-HUST/BeatAnchor"
+license: MIT
+keywords:
+  - ecg
+  - self-supervised-learning
+  - jepa
+  - representation-learning
+notes: "Contains components derived from ECG-JEPA (https://github.com/kweimann/ECG-JEPA), distributed under the MIT license; see THIRD_PARTY_NOTICES.md."
