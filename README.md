@@ -2,6 +2,11 @@
 
 Physiologically aligned Global–Heartbeat ECG representation learning.
 
+BeatAnchor is a self-supervised encoder for 12-lead ECG. It couples a record-level
+Global JEPA with a heartbeat-level Beat JEPA and is trained from waveforms and R-peak
+positions alone, without diagnostic labels. The exported encoder maps a record to a
+384-dimensional representation formed by the Global patch-token mean and the Beat mean.
+
 ## Installation
 
 Python 3.10 or later is required.
@@ -9,6 +14,18 @@ Python 3.10 or later is required.
 ```bash
 python -m pip install -r requirements.txt
 ```
+
+## Data
+
+The two corpora used in the paper are distributed through PhysioNet under access
+agreements and are not redistributed here:
+
+- **MIMIC-IV-ECG** (credentialed access) for pretraining.
+- **PTB-XL** for frozen linear evaluation.
+
+Download them from PhysioNet and use `scripts/prepare_data.py` to convert them into the
+two row-aligned arrays described below; lead order and sampling rate must match the
+pretraining format.
 
 ## Pretraining
 
@@ -27,17 +44,23 @@ python -m pretrain \
   --config configs/pretrain/BeatAnchor.yaml
 ```
 
-The two stages run sequentially:
+Training runs two stages in sequence:
 
 1. **Stage 1:** 100,000 coordinated Global-JEPA and Beat-JEPA updates, with independent optimizers and EMA teachers.
-2. **Stage 2:** freeze the final Global EMA and a copy of the final Beat EMA; fit the Global Predictor for 5,000 updates, then perform 5,000 GCPR updates of the Beat branch.
+2. **Stage 2:** freeze the final Global EMA and a copy of the final Beat EMA, fit the Global Predictor for 5,000 updates, then run 5,000 GCPR updates of the Beat branch.
 
-Each stage uses its final configured endpoint. Training performs no checkpoint ranking or intermediate downstream evaluation.
-The base Beat objective masks ROI tokens after the continuous stem. The auxiliary objective erases the selected input interval and guard and excludes hidden keys.
+Each stage consumes the final checkpoint of its configured schedule; no checkpoint
+selection is performed. The base Beat objective masks ROI tokens after the continuous
+stem; the auxiliary objective additionally removes the selected interval and its guard
+region from the model input and excludes those positions from the key set.
 
-The configuration uses one GPU, effective batch 2048, Global microbatch 2048, and Beat microbatch 32 with 64 accumulation steps.
-Use `--stage 1` or `--stage 2` to run one stage. Repeat the same command with unchanged data, configuration and output directory to recover committed training state.
-Stage 2 initializes a fresh optimizer; subsequent recovery restores its saved state.
+The configuration uses one GPU, effective batch 2048, Global microbatch 2048, and Beat
+microbatch 32 with 64 accumulation steps.
+
+Use `--stage 1` or `--stage 2` to run one stage. Repeat the same command with unchanged
+data, configuration and output directory to resume from the committed training state;
+resuming restores the saved optimizer and schedule state, and Stage 2 starts from a
+fresh optimizer when run for the first time.
 
 ### Slurm
 
@@ -51,11 +74,13 @@ export BA_SLURM_TIME=7-00:00:00
 bash scripts/submit.sh
 ```
 
-Set the requested time to an allowed site limit. The GPU allocation runs both stages in sequence.
+Set `BA_SLURM_TIME` to a limit allowed on your cluster; a single GPU allocation runs
+both stages in sequence.
 
 ## Inference
 
-Pretraining exports `outputs/seed0/encoder.pt`.
+Pretraining exports `outputs/seed0/encoder.pt`; this file is the only artifact needed
+downstream.
 
 ```python
 import numpy as np
@@ -67,9 +92,9 @@ peaks = np.load("rpeaks.npy", mmap_mode="r")
 features = model.encode(raw[:16], peaks[:16])
 ```
 
-The 384-dimensional representation concatenates the Global patch-token mean and the Beat mean.
-Beat readout averages all 40 clean tokens per beat, then up to 16 complete valid beats.
-A record with no valid beat receives a zero Beat vector.
+The 384-dimensional representation concatenates the Global patch-token mean and the
+Beat mean. The Beat readout averages the 40 clean tokens of each beat, then up to 16
+complete valid beats. A record with no valid beat receives a zero Beat vector.
 
 ## Frozen evaluation
 
@@ -84,11 +109,23 @@ python -m finetune \
   --device cuda:0
 ```
 
-This entrypoint fits frozen OvR Logistic Regression probes. It does not update encoders.
-Waveforms and peaks use the pretraining format. Task metadata contains row-aligned `labels` `[N,C]`,
-`split` (`train`, `val`, `test`) and `patient_id` `[N]`, with disjoint patient groups.
-Run each task separately. Evaluation uses 1%/10%/100% labeled Train records, seeds 42–51,
-and a 16-candidate search selected by Validation BCE. Scalers are fitted only to the labeled Train subset.
+This entrypoint fits frozen one-vs-rest logistic regression probes and never updates
+the encoders. Waveforms and peaks use the pretraining format. Task metadata contains
+row-aligned `labels` `[N,C]`, `split` (`train`, `val`, `test`) and `patient_id` `[N]`,
+with disjoint patient groups across splits.
+
+Run one task per invocation. Probes are fitted on 1%, 10% and 100% of the labeled
+training records over seeds 42–51, with a 16-candidate hyperparameter search chosen by
+validation BCE. Scalers are fitted on the labeled training subset only.
+
+## Citation
+
+If you use BeatAnchor, please cite the accompanying paper and this repository;
+machine-readable metadata is provided in `CITATION.cff`.
+
+The repository incorporates components of
+[ECG-JEPA](https://github.com/kweimann/ECG-JEPA); the derived modules and their
+provenance are listed in `THIRD_PARTY_NOTICES.md`.
 
 ## License
 
