@@ -75,12 +75,16 @@ export BA_DUMP=/data/mimic_preprocessed.npy
 export BA_PEAKS=/data/mimic_rpeaks.npy
 export BA_OUTPUT="$PWD/outputs/seed0"
 export BA_SLURM_PARTITION=your_gpu_partition
-export BA_SLURM_TIME=7-00:00:00
 bash scripts/submit.sh
 ```
 
-Set `BA_SLURM_TIME` to a limit allowed on your cluster; a single GPU allocation runs
-both stages in sequence.
+`submit.sh` submits two jobs: a short CPU job that runs `prepare` (validation and
+checksums, never on the login node) and a single-GPU job that runs both stages, chained
+with `afterok`. `train.sbatch` defaults to `--time=7-00:00:00` and `--requeue`, so a
+preempted job is resubmitted and resumes from its last checkpoint. Export
+`BA_SLURM_TIME` only when your cluster caps wall time below that default; it overrides
+the default. Most clusters additionally require an `--account` directive in
+`train.sbatch` and a `--mem` value the partition allows.
 
 ## Inference
 
