@@ -46,16 +46,17 @@ python -m pretrain \
 
 Training runs two stages in sequence:
 
-1. **Stage 1:** 100,000 coordinated Global-JEPA and Beat-JEPA updates, with independent optimizers and EMA teachers.
-2. **Stage 2:** freeze the final Global EMA and a copy of the final Beat EMA, fit the Global Predictor for 5,000 updates, then run 5,000 GCPR updates of the Beat branch.
+1. **Stage 1:** coordinated Global-JEPA and Beat-JEPA training, with independent optimizers and EMA teachers.
+2. **Stage 2:** freeze the final Global EMA and a copy of the final Beat EMA, fit the Global Predictor, then run the GCPR updates of the Beat branch.
+
+Update counts, learning-rate and EMA schedules, and batch composition for both stages
+are listed in the training configuration table of the accompanying paper; the values used
+here are those in `configs/pretrain/BeatAnchor.yaml`, which drives the run.
 
 Each stage consumes the final checkpoint of its configured schedule; no checkpoint
 selection is performed. The base Beat objective masks ROI tokens after the continuous
 stem; the auxiliary objective additionally removes the selected interval and its guard
 region from the model input and excludes those positions from the key set.
-
-The configuration uses one GPU, effective batch 2048, Global microbatch 2048, and Beat
-microbatch 32 with 64 accumulation steps.
 
 Use `--stage 1` or `--stage 2` to run one stage. Repeat the same command with unchanged
 data, configuration and output directory to resume from the committed training state;
@@ -115,8 +116,9 @@ row-aligned `labels` `[N,C]`, `split` (`train`, `val`, `test`) and `patient_id` 
 with disjoint patient groups across splits.
 
 Run one task per invocation. Probes are fitted on 1%, 10% and 100% of the labeled
-training records over seeds 42–51, with a 16-candidate hyperparameter search chosen by
-validation BCE. Scalers are fitted on the labeled training subset only.
+training records; the seed list and the hyperparameter grid chosen by validation BCE are
+given in the evaluation table of the paper and in `configs/eval/linear.yaml`. Scalers are
+fitted on the labeled training subset only.
 
 ## Citation
 
