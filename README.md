@@ -27,6 +27,10 @@ Download them from PhysioNet and use `scripts/prepare_data.py` to convert them i
 two row-aligned arrays described below; lead order and sampling rate must match the
 pretraining format.
 
+The PTB-XL task metadata follows the `labels` / `split` / `patient_id` layout used by the
+[ecg-fix benchmark](https://github.com/zackeberger/ecg-fix) (Berger et al., 2026), so
+published splits can be reused directly.
+
 ## Pretraining
 
 Provide row-aligned waveform and R-peak arrays:
